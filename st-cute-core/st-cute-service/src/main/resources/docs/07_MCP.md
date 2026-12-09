@@ -60,6 +60,34 @@ ST-Cute 通过 `mcp_servers.json` 配置文件管理外部 MCP 服务的拉起�
 > [!TIP]
 > **SSE 模式触发规则**：无需额外的 `type` 字段，系统检测到 `command` 以 `http://` 或 `https://` 开头时，将自动切换为原生 SSE 远程连接（GET 建立 `text/event-stream` 接收通道，服务端通过 `endpoint` 事件下发 POST 消息端点）。
 
+### 实战示例：接入 Floo 远程 MCP 服务
+
+Floo 是一个让智能体把 Web 应用跑在生产环境的平台（托管、Postgres、人员与智能体登录、定时任务、文件存储），其 MCP Server 地址为 `https://api.getfloo.com/mcp`，采用 Streamable HTTP 传输，并通过 `Authorization: Bearer <FLOO_KEY>` 头鉴权，共提供 40 个工具（如 `list_orgs`、`list_apps`、`create_app`、`plan_deploy`、`get_logs`、`set_env_var` 等）。
+
+ST-Cute 内置的远程模式是原生 SSE，且配置项不支持自定义请求头，因此接入这类 Streamable HTTP 服务时，可通过 `stdio` 模式使用 [`mcp-remote`](https://github.com/geelen/mcp-remote) 桥接：它负责转发鉴权头，并会把参数中的 `${FLOO_KEY}` 替换为 `env` 中配置的值。
+
+```json
+{
+  "mcpServers": {
+    "floo": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://api.getfloo.com/mcp",
+        "--header",
+        "Authorization: Bearer ${FLOO_KEY}"
+      ],
+      "env": {
+        "FLOO_KEY": "your-floo-api-key"
+      }
+    }
+  }
+}
+```
+
+连接成功后，Floo 的工具会以 `floo_` 前缀挂载到智能体（如 `floo_list_apps`、`floo_create_app`），智能体即可直接创建、部署和管理生产应用。接入说明详见 Floo 官方文档：https://getfloo.com/docs/guides/mcp
+
 ---
 
 ## 🚀 3. 通信协议与运行机制

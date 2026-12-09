@@ -60,6 +60,34 @@ Configuration example:
 > [!TIP]
 > **SSE Mode Trigger Rule**: No extra `type` field is needed. When `command` starts with `http://` or `https://`, the system automatically switches to native SSE remote connection (GET to establish the `text/event-stream` receiving channel; the server publishes the POST messaging endpoint via an `endpoint` event).
 
+### Worked Example: Connecting to the Floo Remote MCP Server
+
+Floo is a platform that runs agents' web apps in production (hosting, Postgres, sign-in for people and agents, scheduled jobs, and file storage). Its MCP server lives at `https://api.getfloo.com/mcp`, uses the Streamable HTTP transport, authenticates with an `Authorization: Bearer <FLOO_KEY>` header, and exposes 40 tools (such as `list_orgs`, `list_apps`, `create_app`, `plan_deploy`, `get_logs`, and `set_env_var`).
+
+ST-Cute's built-in remote mode speaks native SSE and the configuration has no custom-header field, so a Streamable HTTP server like Floo is connected through `stdio` mode with the [`mcp-remote`](https://github.com/geelen/mcp-remote) bridge: it forwards the authorization header and expands `${FLOO_KEY}` in its arguments from the `env` block.
+
+```json
+{
+  "mcpServers": {
+    "floo": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://api.getfloo.com/mcp",
+        "--header",
+        "Authorization: Bearer ${FLOO_KEY}"
+      ],
+      "env": {
+        "FLOO_KEY": "your-floo-api-key"
+      }
+    }
+  }
+}
+```
+
+Once connected, Floo's tools are mounted with the `floo_` prefix (e.g. `floo_list_apps`, `floo_create_app`), so the agent can create, deploy, and manage production apps directly. See the Floo docs for details: https://getfloo.com/docs/guides/mcp
+
 ---
 
 ## 🚀 3. Communication Protocol & Runtime Mechanics
